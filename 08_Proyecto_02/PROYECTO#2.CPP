@@ -32,12 +32,18 @@ int totalClientes = 0;
 
 // --- VECTORES DEL CARRITO ACTUAL ---
 int carritoCant[NUM_PRODUCTOS] = {0, 0, 0, 0};
+
 // Vector dinamico que almacena las posiciones
 // de los productos agregados al carrito.
 vector<int> carritoProductos;
+
 // Almacena el dia seleccionado para calcular los descuentos.
 // El valor 0 indica que no se ha seleccionado ningun dia.
 int diaCompra = 0;
+
+// Almacena la posicion del cliente asociado a la compra.
+// El valor -1 indica que no hay un cliente seleccionado.
+int clienteCompra = -1;
 
 // --- FUNCIONES AUXILIARES DE VALIDACION ---
 bool esNombreValido(const string &texto)
@@ -818,8 +824,57 @@ void verVistaPreviaCarrito()
     cout << "==========================================================\n";
 }
 
-// --- FACTURACION ---
-void facturar()
+// --- SELECCION DEL METODO DE PAGO ---
+// Permite seleccionar el metodo de pago antes de facturar.
+// Recibe el tipo de cliente para validar el uso de debito.
+
+int seleccionarMetodoPago(string tipoCliente)
+{
+    int opcionPago;
+    string entrada;
+
+    // Repite el menu hasta seleccionar una opcion valida.
+    while (true)
+    {
+        cout << "\n========== METODO DE PAGO ==========\n";
+        cout << "1. Efectivo\n";
+        cout << "2. Tarjeta de credito VISA\n";
+        cout << "3. Tarjeta de credito MASTERCARD\n";
+        cout << "4. Tarjeta de debito\n";
+        cout << "0. Regresar\n";
+
+        cout << "Seleccione una opcion: ";
+        getline(cin, entrada);
+
+        // Valida que la opcion sea un numero entre 0 y 4.
+        if (!esEnteroValido(entrada, opcionPago) ||
+            opcionPago < 0 || opcionPago > 4)
+        {
+            cout << "\nFORMATO INVALIDO\n";
+            continue;
+        }
+
+        // Permite regresar antes de generar la factura.
+        if (opcionPago == 0)
+        {
+            return 0;
+        }
+
+        // Valida que solamente los mayoristas
+        // puedan utilizar tarjeta de debito.
+        if (opcionPago == 4 && tipoCliente != "Mayorista")
+        {
+            cout << "\nTarjeta de debito exclusiva para mayoristas.\n";
+            continue;
+        }
+
+        // Retorna el metodo de pago seleccionado.
+        return opcionPago;
+    }
+}
+
+// Recibe el metodo de pago seleccionado en el carrito.
+void facturar(int opcionPago)
 {
     if (totalClientes == 0)
     {
@@ -843,118 +898,59 @@ void facturar()
         }
     }
 
-    mostrarClientes();
-    int idxCli = -1;
-    while (true)
+    // Utiliza el cliente seleccionado en el modulo de compras.
+    int idxCli = clienteCompra;
+
+    // Verifica que el cliente seleccionado sea valido.
+    if (idxCli < 0 || idxCli >= totalClientes)
     {
-        cout << "\nSeleccione el numero de cliente a facturar (1-" << totalClientes << "): ";
-        string line;
-        getline(cin, line);
-        int num = 0;
-        if (!esEnteroValido(line, num))
-        {
-            cout << "FORMATO INVALIDO\n";
-            continue;
-        }
-        if (num < 1 || num > totalClientes)
-        {
-            cout << "Cliente no valido.\n";
-            continue;
-        }
-        idxCli = num - 1;
-        break;
+        cout << "\nNo hay un cliente seleccionado.\n";
+        return;
     }
 
-    // Dia de la semana para reglas de descuento
-    int dia = 0;
-    while (true)
-    {
-        cout << "\nDia de la semana:\n";
-        cout << "1. Lunes | 2. Martes | 3. Miercoles | 4. Jueves | 5. Viernes | 6. Sabado | 7. Domingo\n";
-        cout << "Seleccione el dia (1-7): ";
-        string line;
-        getline(cin, line);
-        if (!esEnteroValido(line, dia) || dia < 1 || dia > 7)
-        {
-            cout << "FORMATO INVALIDO\n";
-            continue;
-        }
-        break;
-    }
+    // Utiliza el dia seleccionado al iniciar la compra.
+    int dia = diaCompra;
 
+    // Verifica que el dia corresponda a un dia de la semana.
+    if (dia < 1 || dia > 7)
+    {
+        cout << "\nDia de compra invalido.\n";
+        return;
+    }
     // Tipo de cliente definido por el programa segun cantidad de productos
     string tipoCliente = definirTipoCliente(cantTotal);
     cliTipos[idxCli] = tipoCliente;
 
-    // Metodo de pago
+    // Identifica el tipo de pago recibido como parametro.
     int opPago = 0;
     string marcaTarjeta = "";
-    bool tarjetaBloqueada = false;
 
-    while (true)
+    // Convierte la opcion seleccionada al formato utilizado
+    // por las condiciones de descuentos y procesamiento de pagos.
+    switch (opcionPago)
     {
-        cout << "\nTipo de pago:\n";
-        cout << "1. Efectivo\n";
-        cout << "2. Tarjeta de credito\n";
-        cout << "3. Tarjeta de debito\n";
-        cout << "Seleccione tipo de pago (1-3): ";
-        string line;
-        getline(cin, line);
-        if (!esEnteroValido(line, opPago) || opPago < 1 || opPago > 3)
-        {
-            cout << "FORMATO INVALIDO\n";
-            continue;
-        }
-        if (opPago == 3)
-        {
-            if (tipoCliente != "Mayorista" || cantTotal < 6 || cantTotal > 12)
-            {
-                cout << "Tarjeta de debito aceptada SOLO para cliente Mayorista (6 a 12 productos).\n";
-                continue;
-            }
-        }
+    case 1:
+        // Pago en efectivo.
+        opPago = 1;
+        break;
+
+    case 2:
+        // Pago con tarjeta de credito VISA.
+        opPago = 2;
+        marcaTarjeta = "VISA";
+        break;
+
+    case 3:
+        // Pago con tarjeta de credito MASTERCARD.
+        opPago = 2;
+        marcaTarjeta = "MASTERCARD";
+        break;
+
+    case 4:
+        // Pago con tarjeta de debito.
+        opPago = 3;
         break;
     }
-
-    if (opPago == 2)
-    {
-        while (true)
-        {
-            cout << "Marca de tarjeta de credito (VISA o MASTERCARD): ";
-            getline(cin, marcaTarjeta);
-            for (size_t i = 0; i < marcaTarjeta.length(); i++)
-            {
-                marcaTarjeta[i] = static_cast<char>(toupper(static_cast<unsigned char>(marcaTarjeta[i])));
-            }
-            if (marcaTarjeta == "VISA" || marcaTarjeta == "MASTERCARD")
-            {
-                break;
-            }
-            cout << "Solo se aceptan tarjetas VISA o MASTERCARD.\n";
-        }
-
-        string estTar;
-        while (true)
-        {
-            cout << "Estado de la tarjeta (1 = Activa, 2 = Bloqueada/Rechazada): ";
-            getline(cin, estTar);
-            int st = 0;
-            if (!esEnteroValido(estTar, st) || (st != 1 && st != 2))
-            {
-                cout << "FORMATO INVALIDO\n";
-                continue;
-            }
-            tarjetaBloqueada = (st == 2);
-            break;
-        }
-
-        if (tarjetaBloqueada)
-        {
-            cout << "\nERROR: Tarjeta bloqueada o rechazada. No se puede completar el pago.\n";
-            return;
-        }
-    }
-
     // Calculo de descuentos
     double subtotal = subtotalCarrito();
     double totalDescuentoMonto = 0.0;
@@ -1313,14 +1309,14 @@ int seleccionarDia()
         cout << "5. Viernes\n";
         cout << "6. Sabado\n";
         cout << "7. Domingo\n";
-
+        cout << "8. Regresar al menu principal\n";
         cout << "Seleccione el dia: ";
 
         // Captura la entrada como texto para poder validarla.
         getline(cin, entrada);
 
-        // Verifica que sea un numero entero entre 1 y 7.
-        if (!esEnteroValido(entrada, dia) || dia < 1 || dia > 7)
+        // Verifica que sea un numero entero entre 1 y 8.
+        if (!esEnteroValido(entrada, dia) || dia < 1 || dia > 8)
         {
             cout << "\nFORMATO INVALIDO\n";
 
@@ -1351,6 +1347,73 @@ void pausarPantalla()
     getline(cin, entrada);
 }
 
+// --- SELECCION DEL CLIENTE ---
+// Selecciona automaticamente al cliente si solo existe uno.
+// Si existen varios, permite seleccionar mediante su ID.
+
+int seleccionarClienteCompra()
+{
+    // Verifica si existen clientes registrados.
+    if (totalClientes == 0)
+    {
+        return -1;
+    }
+
+    // Si solamente existe un cliente, retorna
+    // automaticamente la primera posicion del arreglo.
+    if (totalClientes == 1)
+    {
+        return 0;
+    }
+
+    // Si existen varios clientes, muestra la lista.
+    limpiarPantalla();
+
+    cout << "\n===== SELECCIONAR CLIENTE =====\n";
+
+    // Reutiliza el metodo de ordenamiento burbuja.
+    mostrarClientes();
+
+    cout << "\n0. Regresar\n";
+
+    int opcion;
+    string entrada;
+
+    // Repite la solicitud hasta ingresar una opcion valida.
+    while (true)
+    {
+        cout << "\nSeleccione el ID del cliente: ";
+        getline(cin, entrada);
+
+        // Valida que la entrada sea un numero entero.
+        if (!esEnteroValido(entrada, opcion))
+        {
+            cout << "FORMATO INVALIDO\n";
+            continue;
+        }
+
+        // Permite cancelar la seleccion.
+        if (opcion == 0)
+        {
+            return -1;
+        }
+
+        // Verifica que el cliente exista.
+        if (opcion < 1 || opcion > totalClientes)
+        {
+            cout << "Cliente no valido.\n";
+            continue;
+        }
+
+        // Convierte el ID a la posicion del arreglo.
+        return opcion - 1;
+    }
+}
+
+// --- MENU DEL CARRITO DE COMPRA ---
+// Permite visualizar la prefactura y decidir
+// si se desea facturar o regresar.
+
 // --- MENU DEL CARRITO DE COMPRA ---
 // Permite visualizar la prefactura y decidir
 // si se desea facturar o regresar.
@@ -1362,6 +1425,21 @@ void menuCarrito()
     {
         cout << "\nEl carrito esta vacio.\n";
         pausarPantalla();
+        return;
+    }
+
+    // Determina el tipo de cliente segun las unidades del carrito.
+    string tipoCliente = definirTipoCliente(totalProductosCarrito());
+
+    limpiarPantalla();
+
+    // Solicita el metodo de pago antes de mostrar la prefactura.
+    int opcionPago = seleccionarMetodoPago(tipoCliente);
+
+    // Si el usuario selecciona 0, regresa al modulo de compras
+    // sin eliminar los productos del carrito.
+    if (opcionPago == 0)
+    {
         return;
     }
 
@@ -1396,7 +1474,8 @@ void menuCarrito()
         case 1:
             // Inicia el proceso de facturacion.
             limpiarPantalla();
-            facturar();
+            // Envia el metodo de pago seleccionado a facturacion.
+            facturar(opcionPago);
             pausarPantalla();
 
             // Finaliza el menu del carrito.
@@ -1414,66 +1493,248 @@ void menuCarrito()
     }
 }
 
-// --- MENU PRINCIPAL ---
-int main()
+// --- MODULO DE COMPRAS ---
+// Permite seleccionar el dia de compra, agregar y eliminar
+// productos, consultar el carrito y acceder a facturacion.
+
+void menuCompras()
 {
-    int opcion = 0;
+    limpiarPantalla();
+
+    // Si no hay un dia seleccionado, solicita uno.
+    // El dia se utilizara para calcular los descuentos.
+    // Verifica si todavia no se ha seleccionado un dia.
+    if (diaCompra == 0)
+    {
+        // Guarda la opcion seleccionada por el usuario.
+        diaCompra = seleccionarDia();
+
+        // Si selecciona 8, cancela la seleccion del dia.
+        if (diaCompra == 8)
+        {
+            // Restablece la variable a su valor inicial.
+            diaCompra = 0;
+
+            // Finaliza la funcion menuCompras y regresa
+            // automaticamente al menu principal.
+            return;
+        }
+    }
+
+    // Verifica si existen clientes registrados.
+    if (totalClientes == 0)
+    {
+        cout << "\n========================================\n";
+        cout << "Debe registrar un cliente para comprar.\n";
+        cout << "========================================\n";
+
+        pausarPantalla();
+        limpiarPantalla();
+
+        // Redirige al modulo de clientes para registrar uno.
+        menuClientes();
+
+        // Verifica nuevamente si se registro algun cliente.
+        if (totalClientes == 0)
+        {
+            // Regresa al menu principal si no se registro ninguno.
+            return;
+        }
+    }
+
+    // Verifica si todavia no existe un cliente asociado a la compra.
+    if (clienteCompra == -1)
+    {
+        // Selecciona automaticamente al cliente si solo existe uno.
+        // Si existen varios, solicita seleccionar su ID.
+        clienteCompra = seleccionarClienteCompra();
+
+        // Verifica si el usuario cancelo la seleccion.
+        if (clienteCompra == -1)
+        {
+            // Restablece el dia de compra.
+            diaCompra = 0;
+
+            // Regresa al menu principal.
+            return;
+        }
+    }
+    int opcion;
+    string entrada;
+
+    // Mantiene activo el modulo de compras.
     while (true)
     {
-        cout << "\n****************************************************\n";
-        cout << "     BIENVENIDOS A FERRETERIA CONSTRU PUMA          \n";
-        cout << "****************************************************\n";
-        cout << "Fecha: " << obtenerFecha() << "\n";
-        cout << "----------------------------------------------------\n";
-        cout << "1. Modulo de Clientes (Ingresar, buscar, mostrar)\n";
-        cout << "2. Ver Inventario\n";
-        cout << "3. Agregar producto al carrito de compra\n";
-        cout << "4. Eliminar producto del carrito de compra\n";
-        cout << "5. Ver carrito de compra (vista previa, descuentos y total)\n";
-        cout << "6. Facturar\n";
-        cout << "7. Modulo de Reportes\n";
-        cout << "8. Salir\n";
-        cout << "Seleccione una opcion: ";
+        limpiarPantalla();
 
-        string entrada;
+        cout << "\n========== MODULO DE COMPRAS ==========\n";
+
+        // Muestra la fecha actual del sistema.
+        cout << "Fecha: " << obtenerFecha() << "\n";
+
+        // Muestra el dia seleccionado por el usuario.
+        cout << "Dia de compra: " << nombreDia(diaCompra) << "\n";
+        // Muestra el nombre del cliente asociado a la compra.
+        cout << "Cliente: " << cliNombres[clienteCompra] << "\n";
+        cout << "----------------------------------------\n";
+
+        cout << "1. Agregar productos\n";
+        cout << "2. Eliminar productos\n";
+        cout << "3. Carrito de compra\n";
+        cout << "4. Regresar al menu principal\n";
+        cout << "Seleccione una opcion: ";
         getline(cin, entrada);
+
+        // Valida que la entrada sea un numero entero.
         if (!esEnteroValido(entrada, opcion))
         {
-            cout << "FORMATO INVALIDO\n";
+            cout << "\nFORMATO INVALIDO\n";
+            pausarPantalla();
             continue;
         }
 
+        // Ejecuta la funcion correspondiente a cada opcion.
         switch (opcion)
         {
         case 1:
+            // Permite agregar productos al carrito.
+            limpiarPantalla();
+            agregarAlCarrito();
+            pausarPantalla();
+            break;
+
+        case 2:
+            // Permite eliminar productos del carrito.
+            limpiarPantalla();
+            eliminarDelCarrito();
+            pausarPantalla();
+            break;
+
+        case 3:
+            // Si la compra fue completada, restablece los datos
+            // para poder atender a un nuevo cliente.
+            if (carritoProductos.empty())
+            {
+                diaCompra = 0;
+                clienteCompra = -1;
+                return;
+            }
+
+            // Muestra la prefactura y permite facturar.
+            menuCarrito();
+
+            // Si se completo la compra, el carrito queda
+            // vacio y se reinicia el dia seleccionado.
+            if (carritoProductos.empty())
+            {
+                diaCompra = 0;
+                return;
+            }
+            break;
+
+        case 4:
+            // Si no existen productos en el carrito,
+            // restablece el dia y el cliente seleccionado.
+            if (carritoProductos.empty())
+            {
+                diaCompra = 0;
+                clienteCompra = -1;
+            }
+
+            // Regresa al menu principal.
+            return;
+
+        default:
+            // Controla las opciones que no existen.
+            cout << "\nOpcion no valida.\n";
+            pausarPantalla();
+        }
+    }
+}
+// ==================================================
+// MENU PRINCIPAL
+// Punto de inicio del programa que permite acceder
+// a los diferentes modulos del sistema.
+// ==================================================
+
+int main()
+{
+    // Variables para almacenar y validar la opcion ingresada.
+    int opcion = 0;
+    string entrada;
+
+    // Mantiene el programa activo hasta seleccionar Salir.
+    while (true)
+    {
+        // Limpia la pantalla antes de mostrar el menu.
+        limpiarPantalla();
+
+        cout << "\n****************************************************\n";
+        cout << "     BIENVENIDOS A FERRETERIA CONSTRU PUMA\n";
+        cout << "****************************************************\n";
+
+        // Muestra la fecha actual mediante la libreria ctime.
+        cout << "Fecha: " << obtenerFecha() << "\n";
+        cout << "----------------------------------------------------\n";
+
+        cout << "1. Clientes\n";
+        cout << "2. Inventario\n";
+        cout << "3. Comprar\n";
+        cout << "4. Reportes\n";
+        cout << "5. Salir\n";
+        cout << "----------------------------------------------------\n";
+        cout << "Seleccione una opcion: ";
+
+        // Captura la opcion como una cadena de texto.
+        getline(cin, entrada);
+
+        // Valida que la entrada sea un numero entero.
+        if (!esEnteroValido(entrada, opcion))
+        {
+            cout << "\nFormato Invalido\n";
+            pausarPantalla();
+
+            // Regresa al inicio del ciclo.
+            continue;
+        }
+
+        // Estructura de seleccion multiple que ejecuta
+        // la funcion correspondiente a cada opcion.
+        switch (opcion)
+        {
+        case 1:
+            // Permite registrar, buscar y mostrar clientes.
+            limpiarPantalla();
             menuClientes();
             break;
+
         case 2:
+            // Reutiliza la funcion que muestra el inventario.
+            limpiarPantalla();
             mostrarInventario();
+            pausarPantalla();
             break;
+
         case 3:
-            agregarAlCarrito();
+            // Accede al modulo de compras.
+            menuCompras();
             break;
+
         case 4:
-            eliminarDelCarrito();
-            break;
-        case 5:
-            // Accede al menu del carrito de compra.
-            menuCarrito();
-            break;
-            break;
-        case 6:
-            facturar();
-            break;
-        case 7:
+            // Permite consultar los reportes de compras.
+            limpiarPantalla();
             menuReportes();
             break;
-        case 8:
-            cout << "\nSaliendo del sistema. ¡Hasta pronto!\n";
+
+        case 5:
+            // Finaliza correctamente el programa.
+            cout << "\nFeliz dia, regreses pronto!.\n";
             return 0;
+
         default:
-            cout << "Opcion no valida.\n";
-            break;
+            // Controla las opciones fuera del rango permitido.
+            cout << "\nOpcion  invalida.\n";
+            pausarPantalla();
         }
     }
 }
