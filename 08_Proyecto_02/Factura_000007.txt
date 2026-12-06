@@ -1,0 +1,33 @@
+
+==========================================================
+                 FERRETERIA CONSTRU PUMA
+                          FACTURA
+==========================================================
+No. de factura: 000007
+Fecha: 05/12/2026
+Dia de compra: Domingo
+Cliente: Karla
+Tipo de cliente: Detalle
+Metodo de pago: Efectivo
+----------------------------------------------------------
+Producto            Cantidad  Precio L.     Subtotal L.   
+----------------------------------------------------------
+Pala                2         100.00        200.00        
+----------------------------------------------------------
+Total de unidades: 2
+
+DESCUENTOS APLICADOS
+Descuento Mujer (6%)                    L. 12.00
+----------------------------------------------------------
+Subtotal:                     L. 200.00
+Total descuentos:             L. 12.00
+Subtotal gravado:             L. 188.00
+Subtotal exento:              L. 0.00
+ISV (15%):                    L. 28.20
+----------------------------------------------------------
+TOTAL PAGADO:                 L. 216.20
+Efectivo recibido:            L. 217.00
+Cambio:                       L. 0.80
+==========================================================
+                  GRACIAS POR SU COMPRA
+==========================================================

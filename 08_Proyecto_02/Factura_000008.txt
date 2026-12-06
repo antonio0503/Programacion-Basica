@@ -1,0 +1,35 @@
+
+==========================================================
+                 FERRETERIA CONSTRU PUMA
+                          FACTURA
+==========================================================
+No. de factura: 000008
+Fecha: 05/12/2026
+Dia de compra: Sabado
+Cliente: Maria
+Tipo de cliente: Mayorista
+Metodo de pago: Efectivo
+----------------------------------------------------------
+Producto            Cantidad  Precio L.     Subtotal L.   
+----------------------------------------------------------
+Martillo            8         50.00         400.00        
+----------------------------------------------------------
+Total de unidades: 8
+
+DESCUENTOS APLICADOS
+Descuento Mayorista (4%)                L. 16.00
+Descuento Adulto Mayor (6%)             L. 24.00
+Descuento Mujer (6%)                    L. 24.00
+----------------------------------------------------------
+Subtotal:                     L. 400.00
+Total descuentos:             L. 64.00
+Subtotal gravado:             L. 336.00
+Subtotal exento:              L. 0.00
+ISV (15%):                    L. 50.40
+----------------------------------------------------------
+TOTAL PAGADO:                 L. 386.40
+Efectivo recibido:            L. 390.00
+Cambio:                       L. 3.60
+==========================================================
+                  GRACIAS POR SU COMPRA
+==========================================================

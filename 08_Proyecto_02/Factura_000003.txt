@@ -1,0 +1,31 @@
+
+==========================================================
+                 FERRETERIA CONSTRU PUMA
+                          FACTURA
+==========================================================
+No. de factura: 000003
+Fecha: 05/12/2026
+Dia de compra: Miercoles
+Cliente: Kevin
+Tipo de cliente: Detalle
+Metodo de pago: Tarjeta de credito (VISA)
+----------------------------------------------------------
+Producto            Cantidad  Precio L.     Subtotal L.   
+----------------------------------------------------------
+Cinta metrica       5         30.00         150.00        
+----------------------------------------------------------
+Total de unidades: 5
+
+DESCUENTOS APLICADOS
+Descuento Detalle (2%)                  L. 3.00
+----------------------------------------------------------
+Subtotal:                     L. 150.00
+Total descuentos:             L. 3.00
+Subtotal gravado:             L. 147.00
+Subtotal exento:              L. 0.00
+ISV (15%):                    L. 22.05
+----------------------------------------------------------
+TOTAL PAGADO:                 L. 169.05
+==========================================================
+                  GRACIAS POR SU COMPRA
+==========================================================

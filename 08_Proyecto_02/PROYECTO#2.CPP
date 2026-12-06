@@ -4,8 +4,10 @@
 #include <cctype>   // Validacion y conversion de caracteres
 #include <vector>   // Manejo de arreglos dinamicos
 #include <ctime>    // Obtencion de la fecha del sistema
+#include <sstream>  // Permite almacenar textos con formato
 #include <fstream>  // Creacion y escritura de archivos TXT
 #include <cstdlib>  // Ejecucion de comandos del sistema
+#include <cmath>    // Funciones matematicas para redondear valores
 
 // Permite utilizar cin, cout, string y otros elementos
 // de la biblioteca estandar sin escribir std::.
@@ -44,6 +46,10 @@ int diaCompra = 0;
 // Almacena la posicion del cliente asociado a la compra.
 // El valor -1 indica que no hay un cliente seleccionado.
 int clienteCompra = -1;
+
+// Contador que identifica cada factura generada.
+// Comienza en 1 y aumenta despues de cada venta exitosa.
+int numeroFactura = 1;
 
 // --- FUNCIONES AUXILIARES DE VALIDACION ---
 bool esNombreValido(const string &texto)
@@ -140,6 +146,54 @@ bool esDoubleValido(const string &texto, double &numero)
     {
         return false;
     }
+}
+
+// --- VALIDACION DE MONTOS MONETARIOS ---
+// Verifica que el monto sea numerico, no sea negativo
+// y tenga como maximo dos decimales.
+
+bool esMontoValido(string texto, double &monto)
+{
+    // Reutiliza la funcion de validacion de numeros decimales.
+    if (!esDoubleValido(texto, monto))
+    {
+        return false;
+    }
+
+    // Evita el ingreso de cantidades negativas.
+    if (monto < 0)
+    {
+        return false;
+    }
+
+    // Indica si se encontro el punto decimal.
+    bool puntoEncontrado = false;
+
+    // Contador de numeros despues del punto decimal.
+    int decimales = 0;
+
+    // Recorre cada caracter del texto ingresado.
+    for (size_t i = 0; i < texto.length(); i++)
+    {
+        if (texto[i] == '.')
+        {
+            puntoEncontrado = true;
+        }
+        else if (puntoEncontrado)
+        {
+            // Cuenta los numeros despues del punto.
+            decimales++;
+        }
+    }
+
+    // Rechaza montos con mas de dos decimales.
+    if (decimales > 2)
+    {
+        return false;
+    }
+
+    // Indica que el monto cumple las condiciones.
+    return true;
 }
 
 string definirTipoCliente(int cantidadTotal)
@@ -300,7 +354,7 @@ void buscarCliente()
     }
 
     // Convierte el texto buscado a minusculas.
-    for (int i = 0; i < buscado.length(); i++)
+    for (size_t i = 0; i < buscado.length(); i++)
     {
         buscado[i] = tolower(static_cast<unsigned char>(buscado[i]));
     }
@@ -316,7 +370,7 @@ void buscarCliente()
         string nombre = cliNombres[i];
 
         // Convierte la copia del nombre a minusculas.
-        for (int j = 0; j < nombre.length(); j++)
+        for (size_t j = 0; j < nombre.length(); j++)
         {
             nombre[j] = tolower(static_cast<unsigned char>(nombre[j]));
         }
@@ -343,58 +397,51 @@ void buscarCliente()
         cout << "\nNo se encontro ningun cliente con ese criterio.\n";
     }
 }
+
 // --- METODO DE ORDENAMIENTO BURBUJA ---
 // Ordena alfabeticamente los clientes sin modificar
-// sus datos originales ni sus identificadores.
-
-void mostrarClientes()
+// sus registros originales y retorna sus posiciones.
+vector<int> mostrarClientes()
 {
+    // Vectores dinamicos auxiliares para el ordenamiento.
+    vector<int> posiciones;
+    vector<string> nombresOrden;
+
     // Verifica si existen clientes registrados.
     if (totalClientes == 0)
     {
         cout << "\nNo hay clientes registrados.\n";
-        return;
+        return posiciones;
     }
 
-    // Vectores dinamicos auxiliares para el ordenamiento.
-    // Su tamano aumenta conforme agregamos clientes.
-    vector<int> posiciones;
-    vector<string> nombresOrden;
-
-    // Recorre todos los clientes registrados.
+    // Guarda las posiciones y nombres de los clientes.
     for (int i = 0; i < totalClientes; i++)
     {
-        // push_back agrega la posicion al final del vector.
         posiciones.push_back(i);
-
-        // Copia el nombre original al vector dinamico.
         nombresOrden.push_back(cliNombres[i]);
 
-        // Convierte el nombre a minusculas para compararlo
-        // sin modificar el nombre original del cliente.
-        for (int j = 0; j < nombresOrden[i].length(); j++)
+        // Convierte los nombres a minusculas para comparar.
+        for (size_t j = 0; j < nombresOrden[i].length(); j++)
         {
             nombresOrden[i][j] = tolower(
                 static_cast<unsigned char>(nombresOrden[i][j]));
         }
     }
-    // METODO BURBUJA:
-    // El ciclo externo controla las pasadas del algoritmo.
+
+    // METODO DE ORDENAMIENTO BURBUJA.
     for (int i = 0; i < totalClientes - 1; i++)
     {
-        // El ciclo interno compara elementos consecutivos.
+        // Compara los nombres consecutivos.
         for (int j = 0; j < totalClientes - i - 1; j++)
         {
-            // Si el nombre actual es alfabeticamente mayor
-            // que el siguiente, se intercambian.
             if (nombresOrden[j] > nombresOrden[j + 1])
             {
-                // Intercambio de nombres auxiliares.
+                // Intercambia los nombres.
                 string temporalNombre = nombresOrden[j];
                 nombresOrden[j] = nombresOrden[j + 1];
                 nombresOrden[j + 1] = temporalNombre;
 
-                // Intercambio de las posiciones correspondientes.
+                // Intercambia sus posiciones correspondientes.
                 int temporalPosicion = posiciones[j];
                 posiciones[j] = posiciones[j + 1];
                 posiciones[j + 1] = temporalPosicion;
@@ -404,51 +451,97 @@ void mostrarClientes()
 
     cout << "\n=== LISTA DE CLIENTES REGISTRADOS ===\n";
 
-    // Recorre las posiciones previamente ordenadas.
+    // Muestra los clientes ordenados alfabeticamente.
     for (int i = 0; i < totalClientes; i++)
     {
-        // Obtiene la posicion original del cliente.1
+        // Recupera la posicion original del cliente.
         int indice = posiciones[i];
 
-        // Muestra los datos originales en orden alfabetico.
-        cout << (indice + 1) << ". " << cliNombres[indice]
+        // Utiliza i + 1 para numerar consecutivamente la lista.
+        cout << (i + 1) << ". " << cliNombres[indice]
              << " | Edad: " << cliEdades[indice]
              << " | Sexo: " << cliSexos[indice]
              << " | Tipo: " << cliTipos[indice] << "\n";
     }
+
+    // Retorna las posiciones originales en orden alfabetico.
+    return posiciones;
 }
+
+// Declaraciones anticipadas de las funciones de pantalla.
+void limpiarPantalla();
+void pausarPantalla();
+
+// ==================================================
+// MODULO DE CLIENTES
+// Permite registrar, buscar y mostrar los clientes.
+// ==================================================
+
 void menuClientes()
 {
-    int op = 0;
+    int opcion = 0;
+    string entrada;
+
+    // Mantiene activo el modulo de clientes.
     while (true)
     {
-        cout << "\n--- MODULO DE CLIENTES ---\n";
+        limpiarPantalla();
+
+        cout << "\n========== MODULO DE CLIENTES ==========\n";
         cout << "1. Ingresar cliente\n";
         cout << "2. Buscar cliente\n";
         cout << "3. Mostrar clientes\n";
-        cout << "4. Salir al menu principal\n";
+        cout << "4. Regresar al menu principal\n";
         cout << "Seleccione una opcion: ";
 
-        string line;
-        getline(cin, line);
-        if (!esEnteroValido(line, op))
+        getline(cin, entrada);
+
+        // Valida que la opcion sea un numero entero.
+        if (!esEnteroValido(entrada, opcion))
         {
-            cout << "FORMATO INVALIDO\n";
+            cout << "\nFORMATO INVALIDO\n";
+            pausarPantalla();
             continue;
         }
-        if (op == 1)
+
+        // Ejecuta la funcion correspondiente.
+        switch (opcion)
+        {
+        case 1:
+            // Permite registrar un nuevo cliente.
+            limpiarPantalla();
+            cout << "\n===== REGISTRAR CLIENTE =====\n";
             registrarCliente();
-        else if (op == 2)
-            buscarCliente();
-        else if (op == 3)
-            mostrarClientes();
-        else if (op == 4)
+            pausarPantalla();
             break;
-        else
-            cout << "Opcion no valida.\n";
+
+        case 2:
+            // Utiliza el metodo de busqueda lineal.
+            limpiarPantalla();
+            cout << "\n===== BUSCAR CLIENTE =====\n";
+            buscarCliente();
+            pausarPantalla();
+            break;
+
+        case 3:
+            // Muestra los clientes ordenados alfabeticamente
+            // mediante el metodo de ordenamiento burbuja.
+            limpiarPantalla();
+            mostrarClientes();
+            pausarPantalla();
+            break;
+
+        case 4:
+            // Finaliza el modulo de clientes.
+            return;
+
+        default:
+            // Controla las opciones que no existen.
+            cout << "\nOpcion no valida.\n";
+            pausarPantalla();
+        }
     }
 }
-
 // --- MODULO 2 Y 3: INVENTARIO Y CARRITO ---
 // --- MODULO DE INVENTARIO ---
 // Muestra las existencias, los productos reservados
@@ -631,7 +724,7 @@ void eliminarDelCarrito()
 
     // Recorre el vector dinamico del carrito.
     // size devuelve la cantidad de elementos del vector.
-    for (int i = 0; i < carritoProductos.size(); i++)
+    for (size_t i = 0; i < carritoProductos.size(); i++)
     {
         // Obtiene la posicion original del producto.
         int indice = carritoProductos[i];
@@ -728,7 +821,7 @@ void eliminarDelCarrito()
         {
             // BUSQUEDA LINEAL:
             // Localiza la posicion del producto en el vector.
-            for (int i = 0; i < carritoProductos.size(); i++)
+            for (size_t i = 0; i < carritoProductos.size(); i++)
             {
                 if (carritoProductos[i] == indice)
                 {
@@ -762,68 +855,286 @@ void eliminarDelCarrito()
         break;
     }
 }
-void verVistaPreviaCarrito()
+// ==================================================
+// FUNCION PARA REDONDEAR MONTOS MONETARIOS
+// Permite trabajar con cantidades de dos decimales.
+// ==================================================
+
+double redondearMonto(double monto)
 {
-    cout << "\n================ VISTA PREVIA DEL CARRITO ================\n";
-    int totalUnd = totalProductosCarrito();
-    if (totalUnd == 0)
+    // Multiplica por 100 para trabajar con los centavos.
+    // round redondea al numero entero mas cercano.
+    // Divide entre 100 para recuperar el valor monetario.
+    return round(monto * 100.0) / 100.0;
+}
+// ==================================================
+// FUNCION PARA CALCULAR DESCUENTOS
+// Calcula los descuentos segun el tipo de cliente,
+// dia de compra, productos, edad, sexo y metodo de pago.
+// ==================================================
+
+double calcularDescuentos(double subtotal, string tipoCliente,
+                          int dia, int idxCli, int opcionPago,
+                          string descNombres[],
+                          double descMontos[], int &numDesc)
+{
+    // Acumula el valor monetario de los descuentos.
+    double totalDescuentoMonto = 0.0;
+
+    // Inicializa el contador de descuentos aplicados.
+    numDesc = 0;
+
+    // DESCUENTO 1: CLIENTE DETALLE (2%).
+    // Aplica los miercoles y viernes si compra cinta metrica.
+    if (tipoCliente == "Detalle" &&
+        (dia == 3 || dia == 5) &&
+        carritoCant[3] > 0)
     {
-        cout << "El carrito actualmente esta vacio.\n";
+        descNombres[numDesc] = "Descuento Detalle (2%)";
+
+        // Calcula el 2% del subtotal.
+        descMontos[numDesc] = subtotal * 0.02;
+
+        // Acumula el descuento y aumenta el contador.
+        totalDescuentoMonto += descMontos[numDesc];
+        numDesc++;
+    }
+
+    // DESCUENTO 2: CLIENTE MAYORISTA (4%).
+    // Aplica sabados y domingos si compra martillo
+    // o destornillador.
+    if (tipoCliente == "Mayorista" &&
+        (dia == 6 || dia == 7) &&
+        (carritoCant[0] > 0 || carritoCant[1] > 0))
+    {
+        descNombres[numDesc] = "Descuento Mayorista (4%)";
+
+        descMontos[numDesc] = subtotal * 0.04;
+
+        totalDescuentoMonto += descMontos[numDesc];
+        numDesc++;
+    }
+
+    // DESCUENTO 3: CLIENTE EMPRESA (8%).
+    // Aplica los lunes pagando con tarjeta de credito VISA.
+    // La opcion 2 corresponde a VISA.
+    if (tipoCliente == "Empresa" &&
+        dia == 1 && opcionPago == 2)
+    {
+        descNombres[numDesc] = "Descuento Empresa (8%)";
+
+        descMontos[numDesc] = subtotal * 0.08;
+
+        totalDescuentoMonto += descMontos[numDesc];
+        numDesc++;
+    }
+
+    // DESCUENTO 4: ADULTO MAYOR (6%).
+    // Aplica cuando el cliente es mayor de 60 anios.
+    if (cliEdades[idxCli] > 60)
+    {
+        descNombres[numDesc] = "Descuento Adulto Mayor (6%)";
+
+        descMontos[numDesc] = subtotal * 0.06;
+
+        totalDescuentoMonto += descMontos[numDesc];
+        numDesc++;
+    }
+
+    // DESCUENTO 5: MUJER (6%).
+    // Aplica sabados y domingos pagando en efectivo.
+    // La opcion 1 corresponde al efectivo.
+    if (cliSexos[idxCli] == 'F' &&
+        (dia == 6 || dia == 7) &&
+        opcionPago == 1)
+    {
+        descNombres[numDesc] = "Descuento Mujer (6%)";
+
+        descMontos[numDesc] = subtotal * 0.06;
+
+        totalDescuentoMonto += descMontos[numDesc];
+        numDesc++;
+    }
+
+    // Retorna la suma de todos los descuentos aplicados.
+    return totalDescuentoMonto;
+}
+
+// ==================================================
+// PREFACTURA DEL CARRITO DE COMPRA
+// Muestra los productos, datos del cliente, descuentos,
+// impuestos y total antes de confirmar la facturacion.
+// ==================================================
+
+void verVistaPreviaCarrito(int opcionPago, string fecha, string diaNombre)
+{
+    // Verifica que existan productos en el carrito.
+    if (carritoProductos.empty())
+    {
+        cout << "\nEl carrito esta vacio.\n";
         return;
     }
 
-    for (int i = 0; i < NUM_PRODUCTOS; i++)
+    // Verifica que exista un cliente seleccionado.
+    if (clienteCompra < 0 || clienteCompra >= totalClientes)
     {
-        if (carritoCant[i] > 0)
+        cout << "\nNo hay un cliente seleccionado.\n";
+        return;
+    }
+
+    // Obtiene la cantidad total de unidades.
+    int totalUnd = totalProductosCarrito();
+
+    // Determina el tipo de cliente segun la cantidad comprada.
+    string tipoCliente = definirTipoCliente(totalUnd);
+
+    // Obtiene el subtotal de todos los productos.
+    double subtotal = subtotalCarrito();
+
+    // Arreglos para almacenar los descuentos aplicados.
+    string descNombres[5];
+    double descMontos[5];
+    int numDesc = 0;
+
+    // Reutiliza la misma funcion de descuentos de facturacion.
+    double totalDescuentoMonto = calcularDescuentos(
+        subtotal,
+        tipoCliente,
+        diaCompra,
+        clienteCompra,
+        opcionPago,
+        descNombres,
+        descMontos,
+        numDesc);
+
+    // Calcula y redondea el subtotal despues de los descuentos.
+    double baseGravable = redondearMonto(
+        subtotal - totalDescuentoMonto);
+
+    // Evita que el subtotal gravado sea negativo.
+    if (baseGravable < 0)
+    {
+        baseGravable = 0;
+    }
+
+    // Calcula el 15% de impuesto y redondea a dos decimales.
+    double isv = redondearMonto(baseGravable * 0.15);
+
+    // Suma el subtotal gravado y el impuesto.
+    double totalPagar = redondearMonto(baseGravable + isv);
+
+    // Identifica el nombre del metodo de pago seleccionado.
+    string metodoPago;
+
+    switch (opcionPago)
+    {
+    case 1:
+        metodoPago = "Efectivo";
+        break;
+
+    case 2:
+        metodoPago = "Tarjeta de credito VISA";
+        break;
+
+    case 3:
+        metodoPago = "Tarjeta de credito MASTERCARD";
+        break;
+
+    case 4:
+        metodoPago = "Tarjeta de debito";
+        break;
+    }
+
+    // Establece el formato monetario con dos decimales.
+    cout << fixed << setprecision(2);
+
+    // Encabezado de la prefactura.
+    cout << "\n==========================================================\n";
+    cout << "                 FERRETERIA CONSTRU PUMA\n";
+    cout << "                        PREFACTURA\n";
+    cout << "==========================================================\n";
+
+    // Informacion general de la compra.
+    cout << "Fecha: " << fecha << "\n";
+    cout << "Dia de compra: " << diaNombre << "\n";
+    cout << "Cliente: " << cliNombres[clienteCompra] << "\n";
+    cout << "Tipo de cliente: " << tipoCliente << "\n";
+    cout << "Metodo de pago: " << metodoPago << "\n";
+
+    cout << "----------------------------------------------------------\n";
+
+    // Encabezados de la tabla de productos.
+    cout << left
+         << setw(20) << "Producto"
+         << setw(10) << "Cantidad"
+         << setw(14) << "Precio L."
+         << setw(14) << "Subtotal L." << "\n";
+
+    cout << "----------------------------------------------------------\n";
+
+    // Recorre el vector dinamico del carrito de compra.
+    for (size_t i = 0; i < carritoProductos.size(); i++)
+    {
+        // Obtiene la posicion original del producto.
+        int indice = carritoProductos[i];
+
+        // Calcula el subtotal individual del producto.
+        double subtotalProducto =
+            carritoCant[indice] * prodPrecios[indice];
+
+        // Muestra el detalle del producto.
+        cout << left
+             << setw(20) << prodNombres[indice]
+             << setw(10) << carritoCant[indice]
+             << setw(14) << prodPrecios[indice]
+             << setw(14) << subtotalProducto << "\n";
+    }
+
+    cout << "----------------------------------------------------------\n";
+    cout << "Total de unidades: " << totalUnd << "\n";
+
+    // Muestra los descuentos solamente cuando existen.
+    if (numDesc > 0)
+    {
+        cout << "\nDESCUENTOS APLICADOS\n";
+
+        // Recorre los descuentos obtenidos de la funcion.
+        for (int i = 0; i < numDesc; i++)
         {
-            double linea = carritoCant[i] * prodPrecios[i];
-            cout << "- " << prodNombres[i]
-                 << " | Cant: " << carritoCant[i]
-                 << " | P/U: L. " << fixed << setprecision(2) << prodPrecios[i]
-                 << " | Subtotal: L. " << linea << "\n";
+            cout << left << setw(40) << descNombres[i]
+                 << "L. " << descMontos[i] << "\n";
         }
     }
 
-    string tipoEst = definirTipoCliente(totalUnd);
-    double sub = subtotalCarrito();
-    double descEstPorc = 0.0;
-    string motivoEst = "Ninguno";
+    cout << "----------------------------------------------------------\n";
 
-    // Vista previa de descuentos segun tipo y producto
-    if (tipoEst == "Detalle" && carritoCant[3] > 0)
+    // Desglose de los valores monetarios de la compra.
+    cout << left << setw(30) << "Subtotal:"
+         << "L. " << subtotal << "\n";
+
+    // Muestra el total de descuentos si corresponde.
+    if (numDesc > 0)
     {
-        descEstPorc += 2.0;
-        motivoEst = "Descuento Detalle (2% miercoles/viernes con Cinta metrica)";
-    }
-    else if (tipoEst == "Mayorista" && (carritoCant[0] > 0 || carritoCant[1] > 0))
-    {
-        descEstPorc += 4.0;
-        motivoEst = "Descuento Mayorista (4% sabados/domingos con Martillo o Destornillador)";
-    }
-    else if (tipoEst == "Empresa")
-    {
-        motivoEst = "Descuento Empresa (8% lunes con tarjeta VISA - se confirma al facturar)";
+        cout << setw(30) << "Total descuentos:"
+             << "L. " << totalDescuentoMonto << "\n";
     }
 
-    double montoDescEst = sub * (descEstPorc / 100.0);
-    double baseImp = sub - montoDescEst;
-    if (baseImp < 0.0)
-        baseImp = 0.0;
-    double isvEst = baseImp * 0.15;
-    double totalEst = baseImp + isvEst;
-    if (totalEst < 0.0)
-        totalEst = 0.0;
+    cout << setw(30) << "Subtotal gravado:"
+         << "L. " << baseGravable << "\n";
+
+    cout << setw(30) << "Subtotal exento:"
+         << "L. " << 0.00 << "\n";
+
+    cout << setw(30) << "ISV (15%):"
+         << "L. " << isv << "\n";
 
     cout << "----------------------------------------------------------\n";
-    cout << "Total de unidades: " << totalUnd << " | Tipo estimado: " << tipoEst << "\n";
-    cout << "Descuentos aplicados (vista previa): " << motivoEst << "\n";
-    cout << "Monto descontado estimado: L. " << fixed << setprecision(2) << montoDescEst << "\n";
-    cout << "Subtotal: L. " << sub << "\n";
-    cout << "ISV (15%): L. " << isvEst << "\n";
-    cout << "Total estimado: L. " << totalEst << "\n";
+
+    cout << setw(30) << "TOTAL A PAGAR:"
+         << "L. " << totalPagar << "\n";
+
     cout << "==========================================================\n";
 }
-
 // --- SELECCION DEL METODO DE PAGO ---
 // Permite seleccionar el metodo de pago antes de facturar.
 // Recibe el tipo de cliente para validar el uso de debito.
@@ -873,8 +1184,54 @@ int seleccionarMetodoPago(string tipoCliente)
     }
 }
 
-// Recibe el metodo de pago seleccionado en el carrito.
-void facturar(int opcionPago)
+// --- GENERAR NOMBRE DEL ARCHIVO ---
+// Recibe el numero de factura y genera su nombre en formato TXT.
+
+string generarNombreFactura(int numero)
+{
+    // Almacena el nombre del archivo con formato.
+    ostringstream nombre;
+
+    // Completa el numero con ceros hasta seis digitos.
+    nombre << "Factura_"
+           << setfill('0') << setw(6)
+           << numero << ".txt";
+
+    // Retorna el nombre como una cadena de texto.
+    return nombre.str();
+}
+
+// --- RECUPERAR NUMERACION DE FACTURAS ---
+// Busca el siguiente numero de factura disponible
+// para evitar sobrescribir archivos existentes.
+
+void recuperarNumeroFactura()
+{
+    while (true)
+    {
+        // Genera el nombre correspondiente al numero actual.
+        string nombre = generarNombreFactura(numeroFactura);
+
+        // Intenta abrir el archivo para lectura.
+        ifstream archivo(nombre);
+
+        // Si el archivo no se puede abrir, termina la busqueda.
+        if (!archivo.is_open())
+        {
+            return;
+        }
+
+        // Cierra el archivo existente.
+        archivo.close();
+
+        // Avanza al siguiente numero de factura.
+        numeroFactura++;
+    }
+}
+
+//----FACTURACION DE COMPRA----
+// Recibe el metodo de pago, la fecha y el dia de compra.
+void facturar(int opcionPago, string fecha, string diaNombre)
 {
     if (totalClientes == 0)
     {
@@ -951,81 +1308,44 @@ void facturar(int opcionPago)
         opPago = 3;
         break;
     }
-    // Calculo de descuentos
-    double subtotal = subtotalCarrito();
-    double totalDescuentoMonto = 0.0;
+    // --- CALCULO DE DESCUENTOS ---
 
-    // Guardamos detalle de descuentos para mostrar en factura
+    // Obtiene el subtotal de los productos del carrito.
+    double subtotal = subtotalCarrito();
+
+    // Arreglos que almacenan la informacion de los descuentos.
     string descNombres[5];
-    string descMotivos[5];
     double descMontos[5];
+
+    // Contador de descuentos aplicados.
     int numDesc = 0;
 
-    // 1. Detalle: 2% miercoles (3) y viernes (5) si incluye Cinta metrica (idx 3) y 1-5 productos
-    if (tipoCliente == "Detalle" && (dia == 3 || dia == 5) && carritoCant[3] > 0)
+    // Reutiliza la funcion encargada de calcular los descuentos.
+    double totalDescuentoMonto = calcularDescuentos(
+        subtotal,
+        tipoCliente,
+        dia,
+        idxCli,
+        opcionPago,
+        descNombres,
+        descMontos,
+        numDesc);
+
+    // Calcula y redondea el subtotal despues de los descuentos.
+    double baseGravable = redondearMonto(
+        subtotal - totalDescuentoMonto);
+
+    // Evita que el subtotal gravado sea negativo.
+    if (baseGravable < 0)
     {
-        double m = subtotal * 0.02;
-        descNombres[numDesc] = "Descuento Detalle (2%)";
-        descMotivos[numDesc] = "Compra Detalle en miercoles/viernes incluyendo Cinta metrica";
-        descMontos[numDesc] = m;
-        totalDescuentoMonto += m;
-        numDesc++;
+        baseGravable = 0;
     }
 
-    // 2. Mayorista: 4% sabados (6) y domingos (7) si compra Martillo (0) o Destornillador (1) y 6-12 productos
-    if (tipoCliente == "Mayorista" && (dia == 6 || dia == 7) && (carritoCant[0] > 0 || carritoCant[1] > 0))
-    {
-        double m = subtotal * 0.04;
-        descNombres[numDesc] = "Descuento Mayorista (4%)";
-        descMotivos[numDesc] = "Compra Mayorista (6-12 und.) en fin de semana con Martillo o Destornillador";
-        descMontos[numDesc] = m;
-        totalDescuentoMonto += m;
-        numDesc++;
-    }
+    // Calcula el 15% de impuesto y redondea a dos decimales.
+    double isv = redondearMonto(baseGravable * 0.15);
 
-    // 3. Empresa: 8% lunes (1) si compra 13+ productos y paga con tarjeta de credito VISA
-    if (tipoCliente == "Empresa" && dia == 1 && opPago == 2 && marcaTarjeta == "VISA")
-    {
-        double m = subtotal * 0.08;
-        descNombres[numDesc] = "Descuento Empresa (8%)";
-        descMotivos[numDesc] = "Compra Empresa (13+ und.) el lunes pagando con tarjeta de credito VISA";
-        descMontos[numDesc] = m;
-        totalDescuentoMonto += m;
-        numDesc++;
-    }
-
-    // 4. Mayores de 60 anos: +6% adicional en cualquier tipo de compra
-    if (cliEdades[idxCli] > 60)
-    {
-        double m = subtotal * 0.06;
-        descNombres[numDesc] = "Descuento Adulto Mayor (6%)";
-        descMotivos[numDesc] = "Cliente mayor de 60 anos";
-        descMontos[numDesc] = m;
-        totalDescuentoMonto += m;
-        numDesc++;
-    }
-
-    // 5. Mujeres (F) sabados (6) o domingos (7) con pago en efectivo: +6% adicional
-    if (cliSexos[idxCli] == 'F' && (dia == 6 || dia == 7) && opPago == 1)
-    {
-        double m = subtotal * 0.06;
-        descNombres[numDesc] = "Descuento Mujer Fin de Semana Efectivo (6%)";
-        descMotivos[numDesc] = "Compra realizada por mujer en sabado/domingo con pago en efectivo";
-        descMontos[numDesc] = m;
-        totalDescuentoMonto += m;
-        numDesc++;
-    }
-
-    double baseGravable = subtotal - totalDescuentoMonto;
-    if (baseGravable < 0.0)
-        baseGravable = 0.0;
-
-    double isv = baseGravable * 0.15;
-    double totalPagar = baseGravable + isv;
-    if (totalPagar < 0.0)
-    {
-        totalPagar = 0.0;
-    }
+    // Suma el subtotal gravado y el impuesto.
+    double totalPagar = redondearMonto(baseGravable + isv);
 
     // Procesar pago segun tipo
     double montoEntregado = 0.0;
@@ -1039,9 +1359,10 @@ void facturar(int opcionPago)
             cout << "Ingrese monto en efectivo: L. ";
             string line;
             getline(cin, line);
-            if (!esDoubleValido(line, montoEntregado))
+            // Valida que el monto ingresado sea correcto.
+            if (!esMontoValido(line, montoEntregado))
             {
-                cout << "FORMATO INVALIDO\n";
+                cout << "MONTO INVALIDO. Maximo dos decimales.\n";
                 continue;
             }
             if (montoEntregado < totalPagar)
@@ -1049,7 +1370,8 @@ void facturar(int opcionPago)
                 cout << "El monto ingresado es insuficiente o genera cambio negativo. Ingrese un monto mayor o igual al total.\n";
                 continue;
             }
-            cambio = montoEntregado - totalPagar;
+            // Calcula el cambio y lo redondea a dos decimales.
+            cambio = redondearMonto(montoEntregado - totalPagar);
             if (cambio < 0.0)
             {
                 cout << "El cambio no puede ser negativo.\n";
@@ -1057,7 +1379,9 @@ void facturar(int opcionPago)
             }
             break;
         }
+        // Registra el metodo de pago utilizado.
         cliMetodosPago[idxCli] = "Efectivo";
+        // Indica que el cliente ha realizado una compra en efectivo.
         cliPagoEfectivo[idxCli] = true;
     }
     else if (opPago == 2)
@@ -1068,20 +1392,30 @@ void facturar(int opcionPago)
             cout << "Ingrese el monto exacto de la tarjeta: L. ";
             string line;
             getline(cin, line);
-            if (!esDoubleValido(line, montoEntregado))
+            // Valida que el monto ingresado sea correcto.
+            if (!esMontoValido(line, montoEntregado))
             {
-                cout << "FORMATO INVALIDO\n";
+                cout << "MONTO INVALIDO. Maximo dos decimales.\n";
                 continue;
             }
+            // El pago con tarjeta debe coincidir exactamente
+            // con el total de la factura.
             if (montoEntregado != totalPagar)
             {
-                cout << "El monto ingresado debe ser EXACTO al total de la factura (L. " << totalPagar << ").\n";
+                cout << "Debe ingresar el monto exacto: L. "
+                     << fixed << setprecision(2) << totalPagar << "\n";
+
                 continue;
             }
+
+            // Los pagos con tarjeta no generan cambio.
+            cambio = 0.0;
             break;
         }
+        // Registra el ultimo metodo de pago utilizado por el cliente.
         cliMetodosPago[idxCli] = "Tarjeta de credito (" + marcaTarjeta + ")";
-        cliPagoEfectivo[idxCli] = false;
+
+        // Se conserva el historial de compras realizadas en efectivo.
     }
     else
     { // Tarjeta de debito
@@ -1091,21 +1425,33 @@ void facturar(int opcionPago)
             cout << "Ingrese el monto: L. ";
             string line;
             getline(cin, line);
-            if (!esDoubleValido(line, montoEntregado))
+            // Valida que el monto ingresado sea correcto.
+            if (!esMontoValido(line, montoEntregado))
             {
-                cout << "FORMATO INVALIDO\n";
+                cout << "MONTO INVALIDO. Maximo dos decimales.\n";
                 continue;
             }
-            if (montoEntregado < totalPagar)
+            // Verifica que el monto ingresado sea exactamente
+            // igual al total de la factura.
+            if (montoEntregado != totalPagar)
             {
-                cout << "Monto insuficiente.\n";
+                cout << "Debe ingresar el monto exacto: L. "
+                     << fixed << setprecision(2) << totalPagar << "\n";
+
+                // Repite la solicitud si el monto es incorrecto.
                 continue;
             }
-            cambio = montoEntregado - totalPagar;
+
+            // Los pagos con tarjeta no generan cambio.
+            cambio = 0.0;
+
+            // Finaliza el ciclo cuando el pago es valido.
             break;
         }
+        // Registra el ultimo metodo de pago utilizado por el cliente.
         cliMetodosPago[idxCli] = "Tarjeta de debito";
-        cliPagoEfectivo[idxCli] = false;
+
+        // Se conserva el historial de compras realizadas en efectivo.
     }
 
     // Actualizar inventario y registro de compras del cliente
@@ -1118,127 +1464,376 @@ void facturar(int opcionPago)
         }
     }
 
-    // --- IMPRESION DE FACTURA ---
-    cout << "\n==========================================================\n";
-    cout << "              FERRETERIA CONSTRU-PUMA - FACTURA           \n";
-    cout << "==========================================================\n";
-    cout << "Cliente: " << cliNombres[idxCli] << "\n";
-    cout << "Tipo de cliente (definido por cantidad de productos): " << tipoCliente << " (" << cantTotal << " und.)\n";
-    cout << "Metodo de pago: " << cliMetodosPago[idxCli] << "\n";
-    cout << "----------------------------------------------------------\n";
-    cout << "Detalle de productos:\n";
-    for (int i = 0; i < NUM_PRODUCTOS; i++)
+    // ==================================================
+    // IMPRESION DE FACTURA
+    // Muestra los datos de la compra una vez realizado el pago.
+    // ==================================================
+
+    // Informa al usuario que el pago fue procesado correctamente.
+    cout << "\nPago realizado exitosamente.\n";
+
+    // Simula el proceso de impresion de la factura.
+    cout << "Imprimiendo factura...\n";
+    // Comprueba que el numero de factura este disponible
+    // antes de generar el contenido y el nombre del archivo.
+    recuperarNumeroFactura();
+
+    // Almacena todo el contenido de la factura en memoria.
+    // Permite reutilizar el mismo texto para mostrarlo
+    // en consola y guardarlo en un archivo TXT.
+    ostringstream contenidoFactura;
+
+    // Establece el formato monetario de dos decimales
+    // para todo el contenido de la factura.
+    contenidoFactura << fixed << setprecision(2);
+
+    // Encabezado de la factura.
+    contenidoFactura << "\n==========================================================\n";
+    contenidoFactura << "                 FERRETERIA CONSTRU PUMA\n";
+    contenidoFactura << "                          FACTURA\n";
+    contenidoFactura << "==========================================================\n";
+
+    // Muestra el numero correlativo de la factura.
+    // right alinea el numero a la derecha.
+    // setfill rellena los espacios con ceros.
+    // setw establece un ancho minimo de seis caracteres.
+    contenidoFactura << "No. de factura: "
+                     << right << setfill('0') << setw(6)
+                     << numeroFactura << setfill(' ') << left << "\n";
+    // Informacion general de la compra.
+    contenidoFactura << "Fecha: " << fecha << "\n";
+    contenidoFactura << "Dia de compra: " << diaNombre << "\n";
+    contenidoFactura << "Cliente: " << cliNombres[idxCli] << "\n";
+    contenidoFactura << "Tipo de cliente: " << tipoCliente << "\n";
+    contenidoFactura << "Metodo de pago: " << cliMetodosPago[idxCli] << "\n";
+
+    contenidoFactura << "----------------------------------------------------------\n";
+
+    // Encabezados de la tabla de productos.
+    // setw establece el ancho de cada columna.
+    contenidoFactura << left
+                     << setw(20) << "Producto"
+                     << setw(10) << "Cantidad"
+                     << setw(14) << "Precio L."
+                     << setw(14) << "Subtotal L." << "\n";
+
+    contenidoFactura << "----------------------------------------------------------\n";
+
+    // Recorre el vector dinamico de productos del carrito.
+    for (size_t i = 0; i < carritoProductos.size(); i++)
     {
-        if (carritoCant[i] > 0)
+        // Obtiene la posicion original del producto.
+        int indice = carritoProductos[i];
+
+        // Calcula el subtotal individual del producto.
+        double subtotalProducto =
+            carritoCant[indice] * prodPrecios[indice];
+
+        // Muestra los datos del producto en forma de tabla.
+        contenidoFactura << left
+                         << setw(20) << prodNombres[indice]
+                         << setw(10) << carritoCant[indice]
+                         << setw(14) << prodPrecios[indice]
+                         << setw(14) << subtotalProducto << "\n";
+    }
+
+    contenidoFactura << "----------------------------------------------------------\n";
+    contenidoFactura << "Total de unidades: " << cantTotal << "\n";
+
+    // Muestra los descuentos solamente si fueron aplicados.
+    if (numDesc > 0)
+    {
+        contenidoFactura << "\nDESCUENTOS APLICADOS\n";
+
+        // Recorre los descuentos registrados.
+        for (int i = 0; i < numDesc; i++)
         {
-            cout << "  - " << prodNombres[i] << " x" << carritoCant[i]
-                 << " @ L. " << fixed << setprecision(2) << prodPrecios[i]
-                 << " = L. " << (carritoCant[i] * prodPrecios[i]) << "\n";
+            contenidoFactura << left
+                             << setw(40) << descNombres[i]
+                             << "L. " << descMontos[i] << "\n";
         }
     }
-    cout << "----------------------------------------------------------\n";
-    cout << "Descuentos aplicados:\n";
-    if (numDesc == 0)
+
+    contenidoFactura << "----------------------------------------------------------\n";
+
+    // Desglose de los valores monetarios de la factura.
+    contenidoFactura << left << setw(30) << "Subtotal:"
+                     << "L. " << subtotal << "\n";
+
+    // Muestra el total de descuentos si corresponde.
+    if (numDesc > 0)
     {
-        cout << "  Ninguno aplicado.\n";
+        contenidoFactura << setw(30) << "Total descuentos:"
+                         << "L. " << totalDescuentoMonto << "\n";
+    }
+
+    // Muestra la base sobre la cual se calcula el impuesto.
+    contenidoFactura << setw(30) << "Subtotal gravado:"
+                     << "L. " << baseGravable << "\n";
+
+    // Los productos del inventario no estan exentos de ISV.
+    contenidoFactura << setw(30) << "Subtotal exento:"
+                     << "L. " << 0.00 << "\n";
+
+    // Muestra el impuesto calculado.
+    contenidoFactura << setw(30) << "ISV (15%):"
+                     << "L. " << isv << "\n";
+
+    contenidoFactura << "----------------------------------------------------------\n";
+
+    // Muestra el total definitivo de la compra.
+    contenidoFactura << setw(30) << "TOTAL PAGADO:"
+                     << "L. " << totalPagar << "\n";
+
+    // Si el pago fue en efectivo, muestra el dinero
+    // recibido y el cambio entregado al cliente.
+    if (opPago == 1)
+    {
+        contenidoFactura << setw(30) << "Efectivo recibido:"
+                         << "L. " << montoEntregado << "\n";
+
+        contenidoFactura << setw(30) << "Cambio:"
+                         << "L. " << cambio << "\n";
+    }
+
+    contenidoFactura << "==========================================================\n";
+    contenidoFactura << "                  GRACIAS POR SU COMPRA\n";
+    contenidoFactura << "==========================================================\n";
+
+    // Muestra en consola todo el contenido de la factura.
+    cout << contenidoFactura.str();
+
+    // Reutiliza la funcion que genera el nombre del archivo.
+    string archivoTXT = generarNombreFactura(numeroFactura);
+
+    // Verifica si ya existe una factura con ese nombre.
+    ifstream archivoExistente(archivoTXT);
+
+    if (archivoExistente.is_open())
+    {
+        archivoExistente.close();
+
+        cout << "\nNo se exporto la factura porque el archivo ya existe.\n";
     }
     else
     {
-        for (int d = 0; d < numDesc; d++)
-        {
-            cout << "  * " << descNombres[d] << " -> Monto descontado: L. " << fixed << setprecision(2) << descMontos[d] << "\n";
-            cout << "    Motivo: " << descMotivos[d] << "\n";
-        }
-    }
-    cout << "----------------------------------------------------------\n";
-    cout << "Subtotal:               L. " << fixed << setprecision(2) << subtotal << "\n";
-    cout << "Total descuentos:       L. " << fixed << setprecision(2) << totalDescuentoMonto << "\n";
-    cout << "ISV (15%):              L. " << fixed << setprecision(2) << isv << "\n";
-    cout << "TOTAL DE LA COMPRA:     L. " << fixed << setprecision(2) << totalPagar << "\n";
-    if (opPago == 1)
-    {
-        cout << "Efectivo recibido:      L. " << fixed << setprecision(2) << montoEntregado << "\n";
-        cout << "Cambio:                 L. " << fixed << setprecision(2) << cambio << "\n";
-    }
-    cout << "==========================================================\n";
-    cout << "                 GRACIAS POR SU COMPRA                    \n";
-    cout << "==========================================================\n";
+        // Crea el archivo de texto.
+        ofstream archivo(archivoTXT);
 
-    limpiarCarrito();
-}
+        // Verifica si el archivo pudo abrirse correctamente.
+        if (archivo.is_open())
+        {
+            // Escribe todo el contenido de la factura.
+            archivo << contenidoFactura.str();
 
-// --- MODULO DE REPORTES ---
-void menuReportes()
-{
-    int op = 0;
-    while (true)
-    {
-        cout << "\n--- MODULO DE REPORTES ---\n";
-        cout << "1. Listar clientes que han comprado segun tipo de producto\n";
-        cout << "2. Mostrar clientes que han pagado en efectivo\n";
-        cout << "3. Volver al menu principal\n";
-        cout << "Seleccione una opcion: ";
+            // Cierra el archivo despues de guardar los datos.
+            archivo.close();
 
-        string line;
-        getline(cin, line);
-        if (!esEnteroValido(line, op))
-        {
-            cout << "FORMATO INVALIDO\n";
-            continue;
-        }
-
-        if (op == 1)
-        {
-            cout << "\nSeleccione producto:\n";
-            for (int i = 0; i < NUM_PRODUCTOS; i++)
+            if (archivo)
             {
-                cout << (i + 1) << ". " << prodNombres[i] << "\n";
+                cout << "\nFactura exportada correctamente.\n";
+                cout << "Archivo: " << archivoTXT << "\n";
             }
-            cout << "Opcion: ";
-            string pLine;
-            getline(cin, pLine);
-            int pOp = 0;
-            if (!esEnteroValido(pLine, pOp) || pOp < 1 || pOp > NUM_PRODUCTOS)
+            else
             {
-                cout << "FORMATO INVALIDO\n";
-                continue;
+                cout << "\nError al guardar la factura.\n";
             }
-            int idxP = pOp - 1;
-            cout << "\nClientes que compraron " << prodNombres[idxP] << ":\n";
-            bool hay = false;
-            for (int c = 0; c < totalClientes; c++)
-            {
-                if (cliComproProd[c][idxP])
-                {
-                    cout << "- " << cliNombres[c] << " (" << cliTipos[c] << ")\n";
-                    hay = true;
-                }
-            }
-            if (!hay)
-                cout << "Ningun cliente ha comprado este producto aun.\n";
-        }
-        else if (op == 2)
-        {
-            cout << "\nClientes que han pagado en efectivo:\n";
-            bool hay = false;
-            for (int c = 0; c < totalClientes; c++)
-            {
-                if (cliPagoEfectivo[c])
-                {
-                    cout << "- " << cliNombres[c] << " (" << cliTipos[c] << ")\n";
-                    hay = true;
-                }
-            }
-            if (!hay)
-                cout << "Ningun cliente ha pagado en efectivo aun.\n";
-        }
-        else if (op == 3)
-        {
-            break;
         }
         else
         {
-            cout << "Opcion no valida.\n";
+            cout << "\nError al crear el archivo de la factura.\n";
+        }
+    }
+
+    // Incrementa el contador despues de completar
+    // exitosamente la facturacion.
+    numeroFactura++;
+    // Vaciar el carrito despues de finalizar la compra.
+    limpiarCarrito();
+}
+
+// ==================================================
+// MODULO DE REPORTES
+// Permite consultar el historial de compras de los
+// clientes por producto y por pagos en efectivo.
+// ==================================================
+
+void menuReportes()
+{
+    int opcion;
+    string entrada;
+
+    // Mantiene activo el modulo de reportes.
+    while (true)
+    {
+        limpiarPantalla();
+
+        cout << "\n========== MODULO DE REPORTES ==========\n";
+        cout << "1. Clientes que han comprado por producto\n";
+        cout << "2. Clientes que han pagado en efectivo\n";
+        cout << "3. Regresar al menu principal\n";
+        cout << "Seleccione una opcion: ";
+        getline(cin, entrada);
+
+        // Valida que la opcion sea un numero entero.
+        if (!esEnteroValido(entrada, opcion))
+        {
+            cout << "\nFORMATO INVALIDO\n";
+            pausarPantalla();
+            continue;
+        }
+
+        switch (opcion)
+        {
+        case 1:
+        {
+            limpiarPantalla();
+
+            cout << "\n===== REPORTE POR PRODUCTO =====\n";
+
+            // Muestra los productos registrados.
+            for (int i = 0; i < NUM_PRODUCTOS; i++)
+            {
+                cout << (i + 1) << ". "
+                     << prodNombres[i] << "\n";
+            }
+
+            cout << "0. Regresar\n";
+
+            int codigo;
+
+            cout << "Seleccione un producto: ";
+            getline(cin, entrada);
+
+            // Valida el codigo ingresado.
+            if (!esEnteroValido(entrada, codigo))
+            {
+                cout << "\nFORMATO INVALIDO\n";
+                pausarPantalla();
+                break;
+            }
+
+            // Regresa al menu de reportes.
+            if (codigo == 0)
+            {
+                break;
+            }
+
+            // Reutiliza el metodo de busqueda binaria.
+            int indice = buscarProductoBinario(codigo);
+
+            // Verifica que el producto exista.
+            if (indice == -1)
+            {
+                cout << "\nProducto no valido.\n";
+                pausarPantalla();
+                break;
+            }
+
+            limpiarPantalla();
+
+            cout << "\n===== REPORTE POR PRODUCTO =====\n";
+            cout << "Producto: " << prodNombres[indice] << "\n";
+            cout << string(65, '-') << "\n";
+
+            // Encabezados de la tabla.
+            cout << left
+                 << setw(6) << "ID"
+                 << setw(30) << "Cliente"
+                 << setw(10) << "Edad"
+                 << setw(10) << "Sexo" << "\n";
+
+            cout << string(65, '-') << "\n";
+
+            int contador = 0;
+
+            // BUSQUEDA LINEAL:
+            // Recorre los clientes para identificar
+            // quienes han comprado el producto.
+            for (int i = 0; i < totalClientes; i++)
+            {
+                if (cliComproProd[i][indice])
+                {
+                    cout << left
+                         << setw(6) << (i + 1)
+                         << setw(30) << cliNombres[i]
+                         << setw(10) << cliEdades[i]
+                         << setw(10) << cliSexos[i] << "\n";
+
+                    // Cuenta los clientes encontrados.
+                    contador++;
+                }
+            }
+
+            // Verifica si no existen coincidencias.
+            if (contador == 0)
+            {
+                cout << "Ningun cliente ha comprado este producto.\n";
+            }
+
+            cout << string(65, '-') << "\n";
+            cout << "Total de clientes: " << contador << "\n";
+
+            pausarPantalla();
+            break;
+        }
+
+        case 2:
+        {
+            limpiarPantalla();
+
+            cout << "\n===== CLIENTES QUE HAN PAGADO EN EFECTIVO =====\n";
+            cout << string(65, '-') << "\n";
+
+            // Encabezados de la tabla.
+            cout << left
+                 << setw(6) << "ID"
+                 << setw(30) << "Cliente"
+                 << setw(10) << "Edad"
+                 << setw(10) << "Sexo" << "\n";
+
+            cout << string(65, '-') << "\n";
+
+            int contador = 0;
+
+            // BUSQUEDA LINEAL:
+            // Recorre los clientes para identificar
+            // quienes han realizado pagos en efectivo.
+            for (int i = 0; i < totalClientes; i++)
+            {
+                if (cliPagoEfectivo[i] == true)
+                {
+                    cout << left
+                         << setw(6) << (i + 1)
+                         << setw(30) << cliNombres[i]
+                         << setw(10) << cliEdades[i]
+                         << setw(10) << cliSexos[i] << "\n";
+
+                    contador++;
+                }
+            }
+
+            // Verifica si existen clientes encontrados.
+            if (contador == 0)
+            {
+                cout << "Ningun cliente ha pagado en efectivo.\n";
+            }
+
+            cout << string(65, '-') << "\n";
+            cout << "Total de clientes: " << contador << "\n";
+
+            pausarPantalla();
+            break;
+        }
+
+        case 3:
+            // Regresa al menu principal.
+            return;
+
+        default:
+            // Controla las opciones no validas.
+            cout << "\nOpcion no valida.\n";
+            pausarPantalla();
         }
     }
 }
@@ -1349,7 +1944,8 @@ void pausarPantalla()
 
 // --- SELECCION DEL CLIENTE ---
 // Selecciona automaticamente al cliente si solo existe uno.
-// Si existen varios, permite seleccionar mediante su ID.
+// Si existen varios, muestra la lista ordenada alfabeticamente
+// y recupera la posicion original del cliente seleccionado.
 
 int seleccionarClienteCompra()
 {
@@ -1371,8 +1967,8 @@ int seleccionarClienteCompra()
 
     cout << "\n===== SELECCIONAR CLIENTE =====\n";
 
-    // Reutiliza el metodo de ordenamiento burbuja.
-    mostrarClientes();
+    // Obtiene las posiciones de los clientes ordenados.
+    vector<int> posiciones = mostrarClientes();
 
     cout << "\n0. Regresar\n";
 
@@ -1382,7 +1978,7 @@ int seleccionarClienteCompra()
     // Repite la solicitud hasta ingresar una opcion valida.
     while (true)
     {
-        cout << "\nSeleccione el ID del cliente: ";
+        cout << "\nSeleccione el numero del cliente: ";
         getline(cin, entrada);
 
         // Valida que la entrada sea un numero entero.
@@ -1405,14 +2001,11 @@ int seleccionarClienteCompra()
             continue;
         }
 
-        // Convierte el ID a la posicion del arreglo.
-        return opcion - 1;
+        // Retorna la posicion original del cliente seleccionado
+        // utilizando el vector que contiene el orden alfabetico.
+        return posiciones[opcion - 1];
     }
 }
-
-// --- MENU DEL CARRITO DE COMPRA ---
-// Permite visualizar la prefactura y decidir
-// si se desea facturar o regresar.
 
 // --- MENU DEL CARRITO DE COMPRA ---
 // Permite visualizar la prefactura y decidir
@@ -1443,6 +2036,11 @@ void menuCarrito()
         return;
     }
 
+    // Guarda la fecha y el dia para utilizarlos tanto
+    // en la prefactura como en la factura definitiva.
+    string fecha = obtenerFecha();
+    string diaNombre = nombreDia(diaCompra);
+
     int opcion;
     string entrada;
 
@@ -1451,9 +2049,8 @@ void menuCarrito()
     {
         limpiarPantalla();
 
-        // Reutiliza la funcion que muestra el detalle
-        // de los productos, descuentos e impuestos.
-        verVistaPreviaCarrito();
+        // Genera la prefactura con los datos de la compra.
+        verVistaPreviaCarrito(opcionPago, fecha, diaNombre);
 
         cout << "\n1. Facturar\n";
         cout << "2. Regresar\n";
@@ -1474,8 +2071,9 @@ void menuCarrito()
         case 1:
             // Inicia el proceso de facturacion.
             limpiarPantalla();
-            // Envia el metodo de pago seleccionado a facturacion.
-            facturar(opcionPago);
+            // Genera la factura utilizando los mismos datos
+            // que fueron presentados en la prefactura.
+            facturar(opcionPago, fecha, diaNombre);
             pausarPantalla();
 
             // Finaliza el menu del carrito.
@@ -1501,22 +2099,45 @@ void menuCompras()
 {
     limpiarPantalla();
 
-    // Si no hay un dia seleccionado, solicita uno.
-    // El dia se utilizara para calcular los descuentos.
-    // Verifica si todavia no se ha seleccionado un dia.
+    // Verifica si existen clientes registrados.
+    if (totalClientes == 0)
+    {
+        cout << "\n========================================\n";
+        cout << "Debe registrar un cliente para comprar.\n";
+        cout << "========================================\n";
+
+        pausarPantalla();
+        limpiarPantalla();
+
+        // Redirige al modulo de clientes.
+        menuClientes();
+
+        // Comprueba si se registro algun cliente.
+        if (totalClientes == 0)
+        {
+            // Restablece los datos de la compra.
+            diaCompra = 0;
+            clienteCompra = -1;
+
+            // Regresa al menu principal.
+            return;
+        }
+
+        limpiarPantalla();
+    }
+
+    // Verifica si existe un dia seleccionado.
     if (diaCompra == 0)
     {
-        // Guarda la opcion seleccionada por el usuario.
+        // Solicita el dia para calcular los descuentos.
         diaCompra = seleccionarDia();
 
-        // Si selecciona 8, cancela la seleccion del dia.
+        // Permite cancelar la seleccion del dia.
         if (diaCompra == 8)
         {
-            // Restablece la variable a su valor inicial.
             diaCompra = 0;
+            clienteCompra = -1;
 
-            // Finaliza la funcion menuCompras y regresa
-            // automaticamente al menu principal.
             return;
         }
     }
@@ -1611,8 +2232,19 @@ void menuCompras()
             break;
 
         case 3:
-            // Si la compra fue completada, restablece los datos
-            // para poder atender a un nuevo cliente.
+            // Verifica si existen productos en el carrito.
+            if (carritoProductos.empty())
+            {
+                cout << "\nEl carrito esta vacio.\n";
+                pausarPantalla();
+                break;
+            }
+
+            // Muestra la prefactura y permite facturar.
+            menuCarrito();
+
+            // Si la compra finalizo, restablece los datos
+            // para permitir atender a otro cliente.
             if (carritoProductos.empty())
             {
                 diaCompra = 0;
@@ -1620,16 +2252,6 @@ void menuCompras()
                 return;
             }
 
-            // Muestra la prefactura y permite facturar.
-            menuCarrito();
-
-            // Si se completo la compra, el carrito queda
-            // vacio y se reinicia el dia seleccionado.
-            if (carritoProductos.empty())
-            {
-                diaCompra = 0;
-                return;
-            }
             break;
 
         case 4:
@@ -1662,6 +2284,9 @@ int main()
     // Variables para almacenar y validar la opcion ingresada.
     int opcion = 0;
     string entrada;
+    // Recupera el siguiente numero de factura disponible
+    // antes de mostrar el menu principal.
+    recuperarNumeroFactura();
 
     // Mantiene el programa activo hasta seleccionar Salir.
     while (true)
