@@ -1,3 +1,14 @@
+// Grupo 4 - Proyecto #2 - PUMA TECH STORE
+// Programacion Basica 
+// Licenciado : Heber De Jesus Aguilera Rivera 
+// Integrantes del grupo:
+// 1. Kevin Antonio Sanchez Leon - 20231004812
+// 2. Iris Izabela Solano Amador - 20231003826
+// 3. Yeison cristino ordoñez posadas 20231002806
+// 4. Dania Maricela Carranza Salgado - 20181007873
+
+
+
 #include <iostream> // Entrada y salida de datos (cin y cout)
 #include <string>   // Manejo de cadenas de texto
 #include <iomanip>  // Formato de tablas y numeros decimales
