@@ -1,0 +1,92 @@
+============================================================
+                    PUMA TECH STORE 2.0
+                  REPORTE GENERAL DE VENTAS
+============================================================
+Fecha: 06/12/2026
+
+============================================================
+                ESTADISTICAS DEL DIA
+============================================================
+Facturas generadas: 1
+------------------------------------------------------------
+
+1. Producto mas vendido
+   PumaGamer X: 1 unidades
+   Teclado mecanico: 1 unidades
+
+2. Producto menos vendido
+   Smartphone Puma A55: 0 unidades
+   iPhone Puma i13: 0 unidades
+   Puma Mini: 0 unidades
+   PumaBook 15: 0 unidades
+   PumaDesk: 0 unidades
+   PumaTab: 0 unidades
+   PumaPad Air: 0 unidades
+   PumaPrint: 0 unidades
+   Audifonos Bluetooth: 0 unidades
+   Mouse inalambrico: 0 unidades
+
+3. Ganancia bruta por categoria
+--------------------------------------------------------------------------------
+Categoria           Ingresos (L)        Costos (L)          Ganancia (L)        
+--------------------------------------------------------------------------------
+Celulares           0.00                0.00                0.00                
+Laptops             20607.41            25000.00            -4392.59            
+Tablets             0.00                0.00                0.00                
+Accesorios          980.09              850.00              130.09              
+--------------------------------------------------------------------------------
+TOTAL               21587.50            25850.00            -4262.50            
+================================================================================
+Nota: Costos de adquisicion simulados.
+
+4. Total de descuentos
+   L 12162.50
+
+5. Total ISV
+   L 3238.13
+
+6. Total vendido
+   L 24825.63
+   $ 939.65
+
+7. Metodo de pago mas utilizado
+   Efectivo: 1 pago(s)
+
+8. Producto con mayor ingreso
+   PumaGamer X: L 20607.41
+
+9. Producto con mayor descuento acumulado
+   PumaGamer X: L 11892.59
+
+10. Producto con menor inventario restante
+   PumaGamer X: 5 unidades
+
+11. Total de puntos generados
+   395 puntos
+
+12. Total de puntos canjeados
+   300 puntos
+
+13. Total recargos por tarjeta
+   L 0.00
+
+14. Total descuentos financieros
+   L 496.51
+
+------------------------------------------------------------
+INFORMACION ADICIONAL
+------------------------------------------------------------
+
+Comisiones ACH acumuladas:
+   L 0.00
+
+Total pagado por los clientes:
+   L 24329.12
+   $ 920.86
+
+DISTRIBUCION DE METODOS DE PAGO
+Efectivo                      1 pago(s)
+Transferencia bancaria        0 pago(s)
+Tarjeta de credito            0 pago(s)
+
+============================================================

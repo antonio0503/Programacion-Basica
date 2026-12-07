@@ -1,4 +1,4 @@
-// Grupo 4 - Proyecto #2 - PUMA TECH STORE
+// Grupo 4 - Proyecto #2 - CONTRU PUMA
 // Programacion Basica 
 // Licenciado : Heber De Jesus Aguilera Rivera 
 // Integrantes del grupo:
