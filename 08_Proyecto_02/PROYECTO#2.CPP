@@ -1,4 +1,4 @@
-// Grupo 4 - Proyecto #2 - CONTRU PUMA
+// Grupo 4 - Proyecto #2 - CONSTRU PUMA
 // Programacion Basica 
 // Licenciado : Heber De Jesus Aguilera Rivera 
 // Integrantes del grupo:
